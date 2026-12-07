@@ -1,0 +1,13 @@
+# Node / Apps Script / VS Code / Expo
+node_modules/
+.expo/
+dist/
+.clasp.json
+.claspignore
+*.log
+.DS_Store
+Thumbs.db
+
+.env
+cuestionario.html
+temas_visuales.html

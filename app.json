@@ -1,0 +1,25 @@
+{
+  "expo": {
+    "name": "EfinanceLite",
+    "slug": "efinance-lite",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "scheme": "efinance-lite",
+    "userInterfaceStyle": "automatic",
+    "newArchEnabled": true,
+    "web": {
+      "bundler": "metro",
+      "output": "single",
+      "name": "EfinanceLite",
+      "shortName": "EfinanceLite",
+      "lang": "es",
+      "themeColor": "#1E40AF",
+      "backgroundColor": "#1E40AF",
+      "display": "standalone",
+      "orientation": "portrait"
+    },
+    "plugins": [
+      "expo-router"
+    ]
+  }
+}

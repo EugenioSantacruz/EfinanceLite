@@ -1,0 +1,20 @@
+{
+  "name": "Efinance Personal Banking",
+  "short_name": "Efinance",
+  "description": "Banca personal bimoneda PYG / USD conectada con Google Sheets",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#1E40AF",
+  "theme_color": "#1E40AF",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
+
