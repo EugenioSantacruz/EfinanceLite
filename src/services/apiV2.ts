@@ -32,36 +32,36 @@ export async function fetchGetV2<T extends ApiV2BaseResponse>(
   const hoy = getTodayISODate();
 
   if (action === 'getDashboardV2') {
-    if (isDemo) {
-      const m = await gasGet('getMetricasDashboard');
-      const c = await gasGet('getCuentasYTarjetas');
-      const cot = await gasGet('getUltimaCotizacion');
-      return {
-        ok: true,
-        fechaCorte: hoy,
-        cotizacionUSD: cot.cotizacion || 7500,
-        entidades: [],
-        cuentas: c.cuentas || [],
-        liquidezTotalPYG: m.metricas?.liquidezPYG || 0,
-        deudaTarjetasPYG: m.metricas?.deudaTarjetasPYG || 0,
-        patrimonioNetoPYG:
-          m.metricas?.patrimonioNetoPYG ??
-          (m.metricas?.liquidezPYG || 0) -
-            (m.metricas?.deudaTarjetasPYG || 0) -
-            (m.metricas?.deudaPrestamosPYG || 0),
-      } as unknown as T;
-    }
+    const snap = isDemo ? null : await readFullSheetSnapshot(100);
+    const m = snap ? { metricas: snap.metricas } : await gasGet('getMetricasDashboard');
+    const c = snap ? { cuentas: snap.cuentas } : await gasGet('getCuentasYTarjetas');
+    const cot = snap ? { cotizacion: snap.cotizacion } : await gasGet('getUltimaCotizacion');
+    const cuentas = c.cuentas || [];
+    const limiteGlobalTarjetasPyg = cuentas
+      .filter((cta: any) => cta.tipo === 'Tarjeta' && cta.activa !== false)
+      .reduce((acc: number, cta: any) => acc + Number(cta.limiteCredito || 0), 0);
+    const deudaTotalTarjetasPyg = m.metricas?.deudaTarjetasPYG || 0;
+    const liquidezTotalPyg = m.metricas?.liquidezPYG || 0;
+    const deudaTotalPrestamosPyg = m.metricas?.deudaPrestamosPYG || 0;
+    const usoGlobalTcPct =
+      limiteGlobalTarjetasPyg > 0 ? (deudaTotalTarjetasPyg / limiteGlobalTarjetasPyg) * 100 : 0;
 
-    const snap = await readFullSheetSnapshot(100);
     return {
       ok: true,
       fechaCorte: hoy,
-      cotizacionUSD: snap.cotizacion,
+      cotizacionUSD: cot.cotizacion || 7500,
       entidades: [],
-      cuentas: snap.cuentas,
-      liquidezTotalPYG: snap.metricas.liquidezPYG,
-      deudaTarjetasPYG: snap.metricas.deudaTarjetasPYG,
-      patrimonioNetoPYG: snap.metricas.patrimonioNetoPYG,
+      cuentas,
+      kpis: {
+        liquidezTotalPyg,
+        deudaTotalTarjetasPyg,
+        limiteGlobalTarjetasPyg,
+        usoGlobalTcPct,
+        deudaTotalPrestamosPyg,
+        patrimonioNetoPyg:
+          m.metricas?.patrimonioNetoPYG ??
+          liquidezTotalPyg - deudaTotalTarjetasPyg - deudaTotalPrestamosPyg,
+      },
     } as unknown as T;
   }
 
@@ -70,14 +70,73 @@ export async function fetchGetV2<T extends ApiV2BaseResponse>(
     const meta = snap
       ? snap.presupuestosMeta
       : await gasGet('getPresupuestosConGastoMes');
+    const items = Array.isArray(meta?.items) ? meta.items : [];
+    const totalIngresosMes = Number(meta?.totalIngresosMes || 0);
+
+    const buildBloque = (tipo: 'FIJO' | 'VARIABLE' | 'AHORRO_PATRIMONIO') => {
+      const filtrados = items.filter((it: any) => {
+        const esFijo = String(it.tipoPresupuesto || '').toLowerCase() === 'fijo';
+        if (tipo === 'FIJO') return esFijo;
+        if (tipo === 'VARIABLE') return !esFijo;
+        return false;
+      });
+      const rubros = filtrados.map((it: any, idx: number) => {
+        const tope = Number(it.limite || 0);
+        const ejecutado = Number(it.gastado || 0);
+        const disponible = tope - ejecutado;
+        return {
+          idRubro: `${tipo}-${it.categoriaMacro || ''}-${it.subcategoria || ''}-${idx}`,
+          tipoGasto: tipo,
+          categoriaMacro: it.categoriaMacro || 'Otros',
+          subcategoria: it.subcategoria || 'General',
+          topeMensualPyg: tope,
+          ejecutadoMesPyg: ejecutado,
+          disponiblePyg: disponible,
+          porcentajeUso: tope > 0 ? (ejecutado / tope) * 100 : 0,
+          estado: it.estado || 'ok',
+          observaciones: '',
+        };
+      });
+      const topeTotal = rubros.reduce((acc: number, r: any) => acc + r.topeMensualPyg, 0);
+      const ejecutadoTotal = rubros.reduce((acc: number, r: any) => acc + r.ejecutadoMesPyg, 0);
+      return {
+        topeTotal,
+        ejecutadoTotal,
+        disponibleTotal: topeTotal - ejecutadoTotal,
+        porcentajeUso: topeTotal > 0 ? (ejecutadoTotal / topeTotal) * 100 : 0,
+        rubros,
+      };
+    };
+
+    const bloqueFijo = buildBloque('FIJO');
+    const bloqueVariable = buildBloque('VARIABLE');
+    const bloqueAhorro = buildBloque('AHORRO_PATRIMONIO');
+    const ratioFijosPropiosPct =
+      totalIngresosMes > 0 ? (bloqueFijo.topeTotal / totalIngresosMes) * 100 : 0;
+
     return {
       ok: true,
-      mes: hoy.slice(0, 7),
-      items: meta.items || [],
-      totalPresupuestado: meta.totalPresupuestado || 0,
-      totalGastado: meta.totalGastado || 0,
-      totalIngresosMes: meta.totalIngresosMes || 0,
-      pendienteFijo: meta.pendienteFijo || 0,
+      mesAnalisis: _params?.mes || hoy.slice(0, 7),
+      mesHojaPrincipal: hoy.slice(0, 7),
+      estadoMes: 'ACTIVO',
+      tienePlanGuardado: items.length > 0,
+      ingresoTotalDisponible: totalIngresosMes,
+      fondeoTerceros: 0,
+      salarioNetoPropio: totalIngresosMes,
+      gastosFijosPropios: bloqueFijo.topeTotal,
+      ratioFijosPropiosPct,
+      resumen: {
+        ingresoTotalDisponible: totalIngresosMes,
+        fondeoTerceros: 0,
+        salarioNetoPropio: totalIngresosMes,
+        gastosFijosPropios: bloqueFijo.topeTotal,
+        ratioFijosPropiosPct,
+      },
+      bloques: {
+        FIJO: bloqueFijo,
+        VARIABLE: bloqueVariable,
+        AHORRO_PATRIMONIO: bloqueAhorro,
+      },
     } as unknown as T;
   }
 

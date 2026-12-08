@@ -94,6 +94,14 @@ const PILARES: Array<{ key: TipoGastoV2; label: string; icon: LucideIcon; tone: 
   { key: 'AHORRO_PATRIMONIO', label: 'Ahorro y Patrimonio (20%)', icon: PiggyBank, tone: 'emerald' },
 ];
 
+const EMPTY_BLOQUE: BloquePresupuestoV2 = {
+  topeTotal: 0,
+  ejecutadoTotal: 0,
+  disponibleTotal: 0,
+  porcentajeUso: 0,
+  rubros: [],
+};
+
 export default function PresupuestoV2Screen() {
   const router = useRouter();
   const { rubroId } = useLocalSearchParams<{ rubroId?: string }>();
@@ -395,7 +403,7 @@ export default function PresupuestoV2Screen() {
                 { key: 'AHORRO_PATRIMONIO' as TipoGastoV2, title: 'AHORRO (Univ.)', sub: 'Meta' },
               ]
             ).map((col) => {
-              const b = data.bloques[col.key];
+              const b = data?.bloques?.[col.key] || EMPTY_BLOQUE;
               const isOver = col.key !== 'AHORRO_PATRIMONIO' && (b.disponibleTotal < 0 || (b.porcentajeUso || 0) > 100);
               const subVal = col.key === 'AHORRO_PATRIMONIO' ? b.topeTotal : b.disponibleTotal;
               return (
@@ -656,7 +664,7 @@ export default function PresupuestoV2Screen() {
           <SectionHeader title="PILARES DEL PRESUPUESTO (50 / 30 / 20)" />
           <View style={styles.pilaresList}>
             {PILARES.map((pilar) => {
-              const bloque = data.bloques[pilar.key];
+              const bloque = data?.bloques?.[pilar.key] || EMPTY_BLOQUE;
               const active = pilarActivo === pilar.key;
               const pct = Math.min(100, Math.max(0, bloque.porcentajeUso || 0));
               const isOver = bloque.disponibleTotal < 0 || (bloque.porcentajeUso || 0) > 100;

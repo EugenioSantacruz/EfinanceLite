@@ -267,7 +267,7 @@ export default function DashboardV2Screen() {
                 </BankingText>
               </View>
               <Money
-                value={data.kpis.liquidezTotalPyg}
+                value={data?.kpis?.liquidezTotalPyg || 0}
                 currency="PYG"
                 variant="bodySemibold"
                 tone="emerald"
@@ -286,14 +286,14 @@ export default function DashboardV2Screen() {
                 </BankingText>
               </View>
               <Money
-                value={data.kpis.deudaTotalTarjetasPyg}
+                value={data?.kpis?.deudaTotalTarjetasPyg || 0}
                 currency="PYG"
                 variant="bodySemibold"
                 tone="danger"
                 style={{ marginTop: 6 }}
               />
               <BankingText variant="caption" tone="soft">
-                {data.kpis.usoGlobalTcPct.toFixed(1)}% de uso global
+                {(data?.kpis?.usoGlobalTcPct || 0).toFixed(1)}% de uso global
               </BankingText>
             </Card>
 
@@ -312,7 +312,7 @@ export default function DashboardV2Screen() {
                 style={{ marginTop: 6 }}
               />
               <BankingText variant="caption" tone="soft">
-                Límite: {formatMoney(data.kpis.limiteGlobalTarjetasPyg, 'PYG')}
+                Límite: {formatMoney(data?.kpis?.limiteGlobalTarjetasPyg || 0, 'PYG')}
               </BankingText>
             </Card>
 
@@ -327,16 +327,16 @@ export default function DashboardV2Screen() {
                 {totalCuentasActivas} productos
               </BankingText>
               <BankingText variant="caption" tone="soft">
-                En {data.entidades.length} entidades
+                En {(data?.entidades || []).length} entidades
               </BankingText>
             </Card>
           </View>
 
           <SectionHeader
             title="ENTIDADES FINANCIERAS (TOCÁ PARA VER PRODUCTOS)"
-            actionText={`${data.entidades.length} entidades`}
+            actionText={`${(data?.entidades || []).length} entidades`}
           />
-          {data.entidades.map((entidad) => (
+          {(data?.entidades || []).map((entidad) => (
             <EntidadCard
               key={entidad.idEntidad}
               entidad={entidad}
