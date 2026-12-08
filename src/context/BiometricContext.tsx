@@ -205,8 +205,8 @@ const LockScreenOverlay = React.memo<LockScreenOverlayProps>(
               disabled={isAuthenticating}
               style={styles.faceIdPrimaryBtn}
             >
-              <ScanFace size={19} color="#1E40AF" style={{ marginRight: 8 }} />
-              <BankingText variant="bodySemibold" style={{ color: '#1E40AF' }}>
+              <ScanFace size={19} color={primaryDeepColor} style={{ marginRight: 8 }} />
+              <BankingText variant="bodySemibold" style={{ color: primaryDeepColor }}>
                 {isAuthenticating ? 'Verificando Face ID...' : 'Desbloquear con Face ID'}
               </BankingText>
             </TouchableOpacity>

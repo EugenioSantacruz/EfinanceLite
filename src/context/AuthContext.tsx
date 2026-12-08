@@ -196,7 +196,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
 
     try {
-      await loadGsiScript();
+      if (!window.google?.accounts?.oauth2) {
+        await loadGsiScript();
+      }
       const oauth2 = window.google?.accounts?.oauth2;
       if (!oauth2) {
         throw new Error('Google Identity Services no está disponible.');
@@ -218,6 +220,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
               });
             },
             error_callback: (err) => {
+              if (err?.type === 'popup_failed_to_open') {
+                reject(
+                  new Error(
+                    'El navegador bloqueó la ventana de Google. Permití los popups e intentá de nuevo.'
+                  )
+                );
+                return;
+              }
               reject(new Error(err.message || 'Se canceló el inicio de sesión con Google.'));
             },
           });

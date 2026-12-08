@@ -15,6 +15,8 @@ export default function TabsLayout() {
   const router = useRouter();
   const { tabBarMaxWidth } = useResponsive();
 
+  const isLightPrimaryText = theme.colors.primaryText === '#FFFFFF';
+
   const renderTabIcon = (
     IconComponent: any,
     color: any,
@@ -25,7 +27,9 @@ export default function TabsLayout() {
       style={[
         styles.iconPill,
         focused && {
-          backgroundColor: 'rgba(255, 255, 255, 0.22)',
+          backgroundColor: isLightPrimaryText
+            ? 'rgba(255, 255, 255, 0.22)'
+            : 'rgba(15, 23, 42, 0.12)',
         },
       ]}
     >
@@ -41,8 +45,10 @@ export default function TabsLayout() {
     <Tabs
       screenOptions={{
         headerShown: false,
-        tabBarActiveTintColor: '#FFFFFF',
-        tabBarInactiveTintColor: 'rgba(255, 255, 255, 0.65)',
+        tabBarActiveTintColor: theme.colors.primaryText,
+        tabBarInactiveTintColor: isLightPrimaryText
+          ? 'rgba(255, 255, 255, 0.68)'
+          : 'rgba(15, 23, 42, 0.6)',
         tabBarActiveBackgroundColor: 'transparent',
         tabBarLabelPosition: 'below-icon',
         tabBarItemStyle: {
@@ -61,7 +67,7 @@ export default function TabsLayout() {
           right: 14,
           maxWidth: tabBarMaxWidth,
           alignSelf: 'center',
-          backgroundColor: 'rgba(18, 92, 215, 0.88)',
+          backgroundColor: theme.colors.primaryGlass,
           borderTopWidth: 1,
           borderWidth: 1,
           borderColor: 'rgba(255, 255, 255, 0.28)',

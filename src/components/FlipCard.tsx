@@ -140,60 +140,54 @@ export function FlipCard({
   const cardBg = isTarjeta
     ? isDark
       ? '#1E293B'
-      : '#1E40AF'
-    : isDark
-    ? '#131B2E'
-    : '#FFFFFF';
+      : theme.colors.primaryDeep
+    : theme.colors.surface;
 
   const cardBorder = isTarjeta
-    ? isDark
-      ? '#3B82F6'
-      : '#2563EB'
+    ? theme.colors.primary
     : isDark
-    ? '#1E3A8A'
-    : '#BFDBFE';
+    ? theme.colors.line
+    : theme.colors.lineSubtle;
+
+  const isLightTarjetaText = theme.colors.primaryText === '#FFFFFF';
 
   const brandColor = isTarjeta
-    ? '#BFDBFE'
+    ? isLightTarjetaText
+      ? 'rgba(255, 255, 255, 0.8)'
+      : 'rgba(15, 23, 42, 0.72)'
     : isDark
-    ? '#94A3B8'
-    : '#2563EB';
+    ? theme.colors.inkMuted
+    : theme.colors.primary;
 
   const saldoColor = isTarjeta
-    ? '#FFFFFF'
-    : isDark
-    ? '#FFFFFF'
-    : '#0F172A';
+    ? theme.colors.primaryText
+    : theme.colors.ink;
 
   const nameColor = isTarjeta
-    ? '#FFFFFF'
-    : isDark
-    ? '#F8FAFC'
-    : '#0F172A';
+    ? theme.colors.primaryText
+    : theme.colors.ink;
 
   const subColor = isTarjeta
-    ? '#BFDBFE'
-    : isDark
-    ? '#94A3B8'
-    : '#475569';
+    ? isLightTarjetaText
+      ? 'rgba(255, 255, 255, 0.8)'
+      : 'rgba(15, 23, 42, 0.72)'
+    : theme.colors.inkSoft;
 
   const badgeBg = isTarjeta
-    ? 'rgba(255, 255, 255, 0.16)'
-    : isDark
-    ? 'rgba(59, 130, 246, 0.18)'
-    : '#EFF6FF';
+    ? isLightTarjetaText
+      ? 'rgba(255, 255, 255, 0.16)'
+      : 'rgba(15, 23, 42, 0.12)'
+    : theme.colors.surfaceSubtle;
 
   const badgeBorder = isTarjeta
-    ? 'rgba(255, 255, 255, 0.3)'
-    : isDark
-    ? 'rgba(59, 130, 246, 0.4)'
-    : '#BFDBFE';
+    ? isLightTarjetaText
+      ? 'rgba(255, 255, 255, 0.3)'
+      : 'rgba(15, 23, 42, 0.25)'
+    : theme.colors.lineSubtle;
 
   const badgeText = isTarjeta
-    ? '#FFFFFF'
-    : isDark
-    ? '#60A5FA'
-    : '#1D4ED8';
+    ? theme.colors.primaryText
+    : theme.colors.primary;
 
   return (
     <Pressable onPress={toggleFlip} style={styles.wrapper}>
@@ -304,14 +298,14 @@ export function FlipCard({
           <View
             style={[
               styles.magStrip,
-              { backgroundColor: isTarjeta ? '#0F172A' : isDark ? '#090D16' : '#1E3A8A' },
+              { backgroundColor: isTarjeta ? '#0F172A' : isDark ? '#090D16' : theme.colors.primaryDeep },
             ]}
           />
           <View style={styles.sigRow}>
             <View
               style={[
                 styles.sigStrip,
-                { backgroundColor: isTarjeta || isDark ? '#E2E8F0' : '#EFF6FF' },
+                { backgroundColor: isTarjeta || isDark ? '#E2E8F0' : theme.colors.surfaceSubtle },
               ]}
             >
               <Text style={styles.sigText} numberOfLines={1}>
@@ -324,7 +318,7 @@ export function FlipCard({
                 style={[
                   styles.cvvBox,
                   {
-                    backgroundColor: isTarjeta || isDark ? '#FFFFFF' : '#DBEAFE',
+                    backgroundColor: isTarjeta || isDark ? '#FFFFFF' : theme.colors.lineSubtle,
                     flexDirection: 'row',
                     alignItems: 'center',
                     gap: 4,
@@ -347,7 +341,7 @@ export function FlipCard({
                 style={[
                   styles.cvvBox,
                   {
-                    backgroundColor: isTarjeta || isDark ? '#FFFFFF' : '#DBEAFE',
+                    backgroundColor: isTarjeta || isDark ? '#FFFFFF' : theme.colors.lineSubtle,
                   },
                 ]}
               >

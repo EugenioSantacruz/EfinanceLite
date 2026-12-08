@@ -1,5 +1,182 @@
 export type ThemeMode = 'light' | 'dark';
 
+export type AccentColorId =
+  | 'cobalt'
+  | 'pink'
+  | 'lavender'
+  | 'mint'
+  | 'coral'
+  | 'emerald'
+  | 'amber'
+  | 'slate';
+
+export interface AccentPreset {
+  id: AccentColorId;
+  label: string;
+  light: string;
+  deepLight: string;
+  dark: string;
+  deepDark: string;
+  subtleLight: string;
+  lineSubtleLight: string;
+}
+
+export const ACCENT_PRESETS: Record<AccentColorId, AccentPreset> = {
+  cobalt: {
+    id: 'cobalt',
+    label: 'Cobalto',
+    light: '#2563EB',
+    deepLight: '#1E40AF',
+    dark: '#3B82F6',
+    deepDark: '#1D4ED8',
+    subtleLight: '#EFF6FF',
+    lineSubtleLight: '#EEF2FF',
+  },
+  pink: {
+    id: 'pink',
+    label: 'Rosa Chic',
+    light: '#EC4899',
+    deepLight: '#BE185D',
+    dark: '#F472B6',
+    deepDark: '#DB2777',
+    subtleLight: '#FDF2F8',
+    lineSubtleLight: '#FCE7F3',
+  },
+  lavender: {
+    id: 'lavender',
+    label: 'Lavanda',
+    light: '#9333EA',
+    deepLight: '#6B21A8',
+    dark: '#A855F7',
+    deepDark: '#7E22CE',
+    subtleLight: '#FAF5FF',
+    lineSubtleLight: '#F3E8FF',
+  },
+  mint: {
+    id: 'mint',
+    label: 'Menta',
+    light: '#0D9488',
+    deepLight: '#115E59',
+    dark: '#14B8A6',
+    deepDark: '#0F766E',
+    subtleLight: '#F0FDFA',
+    lineSubtleLight: '#CCFBF1',
+  },
+  coral: {
+    id: 'coral',
+    label: 'Coral',
+    light: '#E11D48',
+    deepLight: '#9F1239',
+    dark: '#FB7185',
+    deepDark: '#E11D48',
+    subtleLight: '#FFF1F2',
+    lineSubtleLight: '#FFE4E6',
+  },
+  emerald: {
+    id: 'emerald',
+    label: 'Esmeralda',
+    light: '#059669',
+    deepLight: '#047857',
+    dark: '#10B981',
+    deepDark: '#059669',
+    subtleLight: '#ECFDF5',
+    lineSubtleLight: '#D1FAE5',
+  },
+  amber: {
+    id: 'amber',
+    label: 'Ámbar',
+    light: '#D97706',
+    deepLight: '#B45309',
+    dark: '#F59E0B',
+    deepDark: '#D97706',
+    subtleLight: '#FFFBEB',
+    lineSubtleLight: '#FEF3C7',
+  },
+  slate: {
+    id: 'slate',
+    label: 'Grafito',
+    light: '#334155',
+    deepLight: '#0F172A',
+    dark: '#64748B',
+    deepDark: '#475569',
+    subtleLight: '#F1F5F9',
+    lineSubtleLight: '#E2E8F0',
+  },
+};
+
+export const ACCENT_PRESET_LIST: AccentPreset[] = Object.values(ACCENT_PRESETS);
+
+export function isValidHexColor(value: string): boolean {
+  return /^#[0-9A-Fa-f]{6}$/.test(value.trim());
+}
+
+function hexToRgb(hex: string): { r: number; g: number; b: number } {
+  const clean = hex.replace('#', '');
+  return {
+    r: parseInt(clean.slice(0, 2), 16),
+    g: parseInt(clean.slice(2, 4), 16),
+    b: parseInt(clean.slice(4, 6), 16),
+  };
+}
+
+function rgbToHex(r: number, g: number, b: number): string {
+  const clamp = (n: number) => Math.max(0, Math.min(255, Math.round(n)));
+  return (
+    '#' +
+    [clamp(r), clamp(g), clamp(b)]
+      .map((n) => n.toString(16).padStart(2, '0'))
+      .join('')
+      .toUpperCase()
+  );
+}
+
+function mixHex(hex1: string, hex2: string, weight2: number): string {
+  const c1 = hexToRgb(hex1);
+  const c2 = hexToRgb(hex2);
+  const w1 = 1 - weight2;
+  return rgbToHex(c1.r * w1 + c2.r * weight2, c1.g * w1 + c2.g * weight2, c1.b * w1 + c2.b * weight2);
+}
+
+function hexToRgba(hex: string, alpha: number): string {
+  const { r, g, b } = hexToRgb(hex);
+  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+}
+
+function getContrastTextColor(hex: string): string {
+  const { r, g, b } = hexToRgb(hex);
+  const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+  return luminance > 0.65 ? '#0F172A' : '#FFFFFF';
+}
+
+export function resolveAccentTokens(accentValue: string = 'cobalt'): {
+  id: string;
+  label: string;
+  light: string;
+  deepLight: string;
+  dark: string;
+  deepDark: string;
+  subtleLight: string;
+  lineSubtleLight: string;
+} {
+  if (accentValue in ACCENT_PRESETS) {
+    return ACCENT_PRESETS[accentValue as AccentColorId];
+  }
+  if (isValidHexColor(accentValue)) {
+    const hex = accentValue.trim().toUpperCase();
+    return {
+      id: hex,
+      label: hex,
+      light: hex,
+      deepLight: mixHex(hex, '#000000', 0.25),
+      dark: mixHex(hex, '#FFFFFF', 0.18),
+      deepDark: hex,
+      subtleLight: mixHex(hex, '#FFFFFF', 0.9),
+      lineSubtleLight: mixHex(hex, '#FFFFFF', 0.82),
+    };
+  }
+  return ACCENT_PRESETS.cobalt;
+}
+
 export const palette = {
   // Nordic Cobalt — Light Canvas & Surface
   canvasLight: '#F8FAFC',
@@ -44,29 +221,70 @@ export const palette = {
   warningSoftDark: '#78350F',
 };
 
-export const createTheme = (mode: ThemeMode = 'light') => {
+export interface CustomThemeColors {
+  primary?: string;
+  canvas?: string;
+  surface?: string;
+  secondary?: string;
+}
+
+function isLightColor(hex: string): boolean {
+  const { r, g, b } = hexToRgb(hex);
+  const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+  return luminance > 0.55;
+}
+
+export const createTheme = (
+  mode: ThemeMode = 'light',
+  accentValue: string = 'cobalt',
+  customColors?: CustomThemeColors
+) => {
   const isDark = mode === 'dark';
+  const accent = resolveAccentTokens(customColors?.primary || accentValue);
+  const primary = isDark ? accent.dark : accent.light;
+
+  const canvas =
+    customColors?.canvas && isValidHexColor(customColors.canvas)
+      ? customColors.canvas.toUpperCase()
+      : isDark
+      ? palette.canvasDark
+      : palette.canvasLight;
+
+  const surface =
+    customColors?.surface && isValidHexColor(customColors.surface)
+      ? customColors.surface.toUpperCase()
+      : isDark
+      ? palette.surfaceDark
+      : palette.surfaceLight;
+
+  const surfaceIsLight = isLightColor(surface);
+  const secondary =
+    customColors?.secondary && isValidHexColor(customColors.secondary)
+      ? customColors.secondary.toUpperCase()
+      : palette.emerald;
 
   return {
     isDark,
+    accentId: accent.id,
     colors: {
-      canvas: isDark ? palette.canvasDark : palette.canvasLight,
-      surface: isDark ? palette.surfaceDark : palette.surfaceLight,
-      surfaceSubtle: isDark ? palette.surfaceSubtleDark : palette.surfaceSubtleLight,
-      line: isDark ? palette.lineDark : palette.lineLight,
-      lineSubtle: isDark ? palette.lineSubtleDark : palette.lineSubtleLight,
+      canvas,
+      surface,
+      surfaceSubtle: isDark ? palette.surfaceSubtleDark : accent.subtleLight,
+      line: surfaceIsLight ? palette.lineLight : palette.lineDark,
+      lineSubtle: isDark ? palette.lineSubtleDark : accent.lineSubtleLight,
 
-      ink: isDark ? palette.inkDark : palette.inkLight,
-      inkSoft: isDark ? palette.inkSoftDark : palette.inkSoftLight,
-      inkMuted: isDark ? palette.inkMutedDark : palette.inkMutedLight,
+      ink: surfaceIsLight ? palette.inkLight : palette.inkDark,
+      inkSoft: surfaceIsLight ? palette.inkSoftLight : palette.inkSoftDark,
+      inkMuted: surfaceIsLight ? palette.inkMutedLight : palette.inkMutedDark,
 
-      primary: isDark ? palette.cobaltDark : palette.cobaltLight,
-      primaryDeep: isDark ? palette.cobaltDeepDark : palette.cobaltDeepLight,
-      primaryText: '#FFFFFF',
+      primary,
+      primaryDeep: isDark ? accent.deepDark : accent.deepLight,
+      primaryGlass: hexToRgba(primary, 0.9),
+      primaryText: getContrastTextColor(primary),
 
-      navy: isDark ? palette.cobaltDark : palette.cobaltLight,
-      emerald: palette.emerald,
-      emeraldSoft: isDark ? palette.emeraldSoftDark : palette.emeraldSoftLight,
+      navy: primary,
+      emerald: secondary,
+      emeraldSoft: isDark ? mixHex(secondary, '#000000', 0.72) : mixHex(secondary, '#FFFFFF', 0.85),
 
       danger: palette.danger,
       dangerSoft: isDark ? palette.dangerSoftDark : palette.dangerSoftLight,

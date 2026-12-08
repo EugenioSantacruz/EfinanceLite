@@ -2,8 +2,9 @@ import React, { useState, useMemo } from 'react';
 import { View, Switch, StyleSheet, TouchableOpacity, TextInput, ScrollView, Linking } from 'react-native';
 import { useRouter } from 'expo-router';
 import { BaseContainerTemplate, ActionItem } from '../../src/templates/BaseContainerTemplate';
-import { BankingText, Card, SectionHeader, ListRow, IconBadge, SecureButton } from '../../src/components/ui';
+import { BankingText, Card, SectionHeader, ListRow, IconBadge, SecureButton, ColorMapPicker } from '../../src/components/ui';
 import { useTheme } from '../../src/context/ThemeContext';
+import { CustomThemeColors, resolveAccentTokens } from '../../src/constants/theme';
 import { useAuth } from '../../src/context/AuthContext';
 import { useBiometrics } from '../../src/context/BiometricContext';
 import { useCotizacion } from '../../src/hooks/useCotizacion';
@@ -34,11 +35,15 @@ import {
   FileSpreadsheet,
   LogOut,
   ExternalLink,
+  Palette,
+  Check,
 } from 'lucide-react-native';
 
 export default function AjustesScreen() {
   const router = useRouter();
-  const { theme, mode, toggleTheme } = useTheme();
+  const { theme, mode, accentId, customColors, toggleTheme, setCustomColor, resetCustomColors } = useTheme();
+  const [showColorMap, setShowColorMap] = useState(false);
+  const [activeColorTarget, setActiveColorTarget] = useState<keyof CustomThemeColors>('primary');
   const { session, signOut } = useAuth();
   const { biometricsEnabled, enableAndEnroll, disableLock, updateMasterPin, lockNow } = useBiometrics();
   const { cotizacion } = useCotizacion();
@@ -307,6 +312,129 @@ export default function AjustesScreen() {
               onValueChange={toggleTheme}
               trackColor={{ false: theme.colors.surfaceSubtle, true: theme.colors.navy }}
             />
+          </View>
+
+          {/* Personalizar Colores */}
+          <View style={[styles.preferenceRow, { borderTopWidth: 1, borderTopColor: theme.colors.line, flexDirection: 'column', alignItems: 'stretch' }]}>
+            <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+              <IconBadge icon={Palette} tone="cobalt" style={{ marginRight: 12 }} />
+              <View style={{ flex: 1 }}>
+                <BankingText variant="bodySemibold" tone="ink">
+                  Colores de la App
+                </BankingText>
+                <BankingText variant="caption" tone="soft">
+                  Principal: {resolveAccentTokens(accentId).label}
+                </BankingText>
+              </View>
+              <TouchableOpacity
+                onPress={() => setShowColorMap((prev) => !prev)}
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  paddingHorizontal: 10,
+                  paddingVertical: 6,
+                  borderRadius: 999,
+                  backgroundColor: theme.colors.surfaceSubtle,
+                  borderWidth: 1,
+                  borderColor: theme.colors.line,
+                  gap: 6,
+                }}
+              >
+                <View
+                  style={{
+                    width: 14,
+                    height: 14,
+                    borderRadius: 7,
+                    backgroundColor: theme.colors.primary,
+                  }}
+                />
+                <BankingText variant="captionMedium" tone="ink">
+                  {showColorMap ? 'Ocultar mapa' : 'Personalizar'}
+                </BankingText>
+              </TouchableOpacity>
+            </View>
+            {showColorMap && (
+              <View style={{ marginTop: 14 }}>
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 12 }}>
+                  {(
+                    [
+                      { key: 'primary', label: 'Principal', dot: theme.colors.primary },
+                      { key: 'canvas', label: 'Fondo', dot: theme.colors.canvas },
+                      { key: 'surface', label: 'Tarjetas', dot: theme.colors.surface },
+                      { key: 'secondary', label: 'Secundario', dot: theme.colors.emerald },
+                    ] as const
+                  ).map((item) => {
+                    const isSelected = activeColorTarget === item.key;
+                    return (
+                      <TouchableOpacity
+                        key={item.key}
+                        onPress={() => setActiveColorTarget(item.key)}
+                        style={{
+                          flexDirection: 'row',
+                          alignItems: 'center',
+                          gap: 6,
+                          paddingHorizontal: 10,
+                          paddingVertical: 6,
+                          borderRadius: 999,
+                          backgroundColor: isSelected ? theme.colors.primary : theme.colors.surfaceSubtle,
+                          borderWidth: 1,
+                          borderColor: isSelected ? theme.colors.primary : theme.colors.line,
+                        }}
+                      >
+                        <View
+                          style={{
+                            width: 12,
+                            height: 12,
+                            borderRadius: 6,
+                            backgroundColor: item.dot,
+                            borderWidth: 1,
+                            borderColor: theme.colors.line,
+                          }}
+                        />
+                        <BankingText
+                          variant="captionMedium"
+                          tone={isSelected ? 'primaryText' : 'ink'}
+                        >
+                          {item.label}
+                        </BankingText>
+                      </TouchableOpacity>
+                    );
+                  })}
+                </View>
+
+                <ColorMapPicker
+                  value={
+                    activeColorTarget === 'primary'
+                      ? customColors.primary || accentId
+                      : activeColorTarget === 'canvas'
+                      ? customColors.canvas || theme.colors.canvas
+                      : activeColorTarget === 'surface'
+                      ? customColors.surface || theme.colors.surface
+                      : customColors.secondary || theme.colors.emerald
+                  }
+                  onChange={(val) => setCustomColor(activeColorTarget, val)}
+                />
+
+                {Object.keys(customColors).length > 0 && (
+                  <TouchableOpacity
+                    onPress={resetCustomColors}
+                    style={{
+                      marginTop: 12,
+                      alignSelf: 'flex-end',
+                      paddingHorizontal: 12,
+                      paddingVertical: 6,
+                      borderRadius: 8,
+                      borderWidth: 1,
+                      borderColor: theme.colors.line,
+                    }}
+                  >
+                    <BankingText variant="captionMedium" tone="soft">
+                      Restaurar colores originales
+                    </BankingText>
+                  </TouchableOpacity>
+                )}
+              </View>
+            )}
           </View>
 
           {/* Desbloqueo con Face ID */}
@@ -1035,7 +1163,7 @@ export default function AjustesScreen() {
                         await cambiarEstadoActivaCuenta({ idCuenta: c.id, activa: val });
                       } catch (err: any) {
                         setToggleError(
-                          err?.message || 'Error al cambiar estado de la cuenta en Google Apps Script.'
+                          err?.message || 'Error al cambiar estado de la cuenta en Google Sheets.'
                         );
                       } finally {
                         setTogglingId(null);

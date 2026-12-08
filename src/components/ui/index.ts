@@ -14,3 +14,4 @@ export * from './IconBadge';
 export * from './EfinanceLoader';
 export * from './HamsterLoader';
 export * from './StatusConfirmation';
+export * from './ColorMapPicker';

@@ -654,7 +654,7 @@ export default function SimuladorCuotasScreen() {
       <Modal visible={confirmVisible} transparent animationType="fade">
         <View style={styles.modalOverlay}>
           <Card variant="surface" style={[styles.modalCard, { borderColor: theme.colors.line }]}>
-            <BankingText variant="subtitle" tone="ink" style={{ marginBottom: 8 }}>
+            <BankingText variant="title" tone="ink" style={{ marginBottom: 8 }}>
               Confirmar Nueva Obligación
             </BankingText>
             <BankingText variant="body" tone="soft" style={{ lineHeight: 20, marginBottom: 16 }}>

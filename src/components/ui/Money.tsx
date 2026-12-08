@@ -1,6 +1,6 @@
 import React from 'react';
 import { View, StyleSheet, TextStyle } from 'react-native';
-import { BankingText, BankingTextVariant } from './BankingText';
+import { BankingText, BankingTextTone, BankingTextVariant } from './BankingText';
 import { Moneda } from '../../types/domain';
 import { formatMoney } from '../../utils/formatters';
 import { usePrivacy } from '../../context/PrivacyContext';
@@ -9,7 +9,7 @@ export interface MoneyProps {
   value: number;
   currency?: Moneda;
   variant?: BankingTextVariant;
-  tone?: 'ink' | 'soft' | 'muted' | 'emerald' | 'danger';
+  tone?: BankingTextTone;
   forceVisible?: boolean;
   prefix?: string;
   style?: TextStyle;

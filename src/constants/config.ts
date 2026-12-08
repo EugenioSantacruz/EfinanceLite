@@ -20,6 +20,8 @@ export const STORAGE_KEYS = {
   PRIVACY_MODE: '@efinance_lite_privacy_mode',
   LAST_SELECTED_ACCOUNT: '@efinance_lite_last_account',
   THEME_PREFERENCE: '@efinance_lite_theme_preference',
+  ACCENT_COLOR: '@efinance_lite_accent_color',
+  CUSTOM_THEME_COLORS: '@efinance_lite_custom_theme_colors',
   BIOMETRICS_ENABLED: '@efinance_lite_biometrics_enabled',
   WEBAUTHN_CREDENTIAL_ID: '@efinance_lite_webauthn_cred_id',
   CUSTOM_MASTER_PIN: '@efinance_lite_custom_master_pin',

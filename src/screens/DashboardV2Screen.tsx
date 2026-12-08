@@ -355,7 +355,7 @@ export default function DashboardV2Screen() {
       <Modal visible={dateModalVisible} transparent animationType="fade">
         <View style={styles.modalOverlay}>
           <Card variant="surface" style={[styles.modalCard, { borderColor: theme.colors.line }]}>
-            <BankingText variant="subtitle" tone="ink" style={{ marginBottom: 10 }}>
+            <BankingText variant="title" tone="ink" style={{ marginBottom: 10 }}>
               Fecha de Corte (YYYY-MM-DD)
             </BankingText>
             <TextInput

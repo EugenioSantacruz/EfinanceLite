@@ -24,8 +24,10 @@ export default function Root({ children }: { children: React.ReactNode }) {
         <link rel="apple-touch-icon" href="/icon.svg" />
 
         {/* Preconexión a orígenes críticos para reducir latencia del primer request */}
-        <link rel="preconnect" href="https://script.google.com" />
-        <link rel="preconnect" href="https://script.googleusercontent.com" crossOrigin="anonymous" />
+        <link rel="preconnect" href="https://accounts.google.com" />
+        <link rel="preconnect" href="https://sheets.googleapis.com" />
+        <link rel="preconnect" href="https://www.googleapis.com" />
+        <script src="https://accounts.google.com/gsi/client" async defer />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <link
