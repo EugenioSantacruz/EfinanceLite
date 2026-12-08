@@ -53,10 +53,11 @@ declare global {
           initTokenClient: (config: {
             client_id: string;
             scope: string;
+            hint?: string;
             callback: (resp: { access_token?: string; expires_in?: number; error?: string }) => void;
             error_callback?: (err: { type?: string; message?: string }) => void;
           }) => {
-            requestAccessToken: (opts?: { prompt?: string }) => void;
+            requestAccessToken: (opts?: { prompt?: string; hint?: string }) => void;
           };
           revoke?: (token: string, done: () => void) => void;
         };
@@ -115,6 +116,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [authError, setAuthError] = useState<string | null>(null);
 
   const hasGoogleClientId = Boolean(GOOGLE_CONFIG.CLIENT_ID);
+  const silentRefreshRef = React.useRef<Promise<GoogleAuthSession | null> | null>(null);
 
   const persistSession = useCallback(async (next: GoogleAuthSession | null) => {
     currentAuthSession = next;
@@ -128,6 +130,113 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       await AsyncStorage.removeItem(STORAGE_KEYS.GOOGLE_AUTH_SESSION);
     }
   }, []);
+
+  const requestGoogleToken = useCallback(
+    async (opts: { prompt: '' | 'none'; hint?: string }) => {
+      if (!window.google?.accounts?.oauth2) {
+        await loadGsiScript();
+      }
+      const oauth2 = window.google?.accounts?.oauth2;
+      if (!oauth2) {
+        throw new Error('Google Identity Services no está disponible.');
+      }
+
+      return new Promise<{ access_token: string; expires_in: number }>((resolve, reject) => {
+        let settled = false;
+        const timer =
+          opts.prompt === 'none'
+            ? setTimeout(() => {
+                if (!settled) {
+                  settled = true;
+                  reject(new Error('Silent refresh timeout'));
+                }
+              }, 6000)
+            : null;
+
+        const finish = (fn: () => void) => {
+          if (settled) return;
+          settled = true;
+          if (timer) clearTimeout(timer);
+          fn();
+        };
+
+        const client = oauth2.initTokenClient({
+          client_id: GOOGLE_CONFIG.CLIENT_ID,
+          scope: GOOGLE_CONFIG.SCOPES,
+          ...(opts.hint ? { hint: opts.hint } : {}),
+          callback: (resp) => {
+            if (resp.error || !resp.access_token) {
+              finish(() => reject(new Error(resp.error || 'No se obtuvo autorización de Google.')));
+              return;
+            }
+            finish(() =>
+              resolve({
+                access_token: resp.access_token!,
+                expires_in: Number(resp.expires_in || 3600),
+              })
+            );
+          },
+          error_callback: (err) => {
+            if (err?.type === 'popup_failed_to_open') {
+              finish(() =>
+                reject(
+                  new Error(
+                    'El navegador bloqueó la ventana de Google. Permití los popups e intentá de nuevo.'
+                  )
+                )
+              );
+              return;
+            }
+            finish(() => reject(new Error(err.message || 'Se canceló el inicio de sesión con Google.')));
+          },
+        });
+
+        client.requestAccessToken({
+          prompt: opts.prompt,
+          ...(opts.hint ? { hint: opts.hint } : {}),
+        });
+      });
+    },
+    []
+  );
+
+  const trySilentRefresh = useCallback(
+    async (saved: GoogleAuthSession): Promise<GoogleAuthSession | null> => {
+      if (
+        Platform.OS !== 'web' ||
+        !GOOGLE_CONFIG.CLIENT_ID ||
+        saved.demoMode ||
+        !saved.user?.email
+      ) {
+        return null;
+      }
+      if (silentRefreshRef.current) return silentRefreshRef.current;
+
+      const promise = (async () => {
+        try {
+          const tokenResp = await requestGoogleToken({
+            prompt: 'none',
+            hint: saved.user.email,
+          });
+          const refreshed: GoogleAuthSession = {
+            ...saved,
+            accessToken: tokenResp.access_token,
+            expiresAt: Date.now() + tokenResp.expires_in * 1000,
+          };
+          await persistSession(refreshed);
+          return refreshed;
+        } catch {
+          return null;
+        } finally {
+          silentRefreshRef.current = null;
+        }
+      })();
+
+      silentRefreshRef.current = promise;
+      return promise;
+    },
+    [persistSession, requestGoogleToken]
+  );
 
   const signOut = useCallback(async () => {
     const token = currentAuthSession?.accessToken;
@@ -143,9 +252,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [persistSession]);
 
   const handleUnauthorized = useCallback(async () => {
+    const active = currentAuthSession;
+    if (active && !active.demoMode) {
+      const refreshed = await trySilentRefresh(active);
+      if (refreshed) return;
+    }
     setAuthError('Tu sesión de Google expiró. Volvé a ingresar para continuar.');
     await persistSession(null);
-  }, [persistSession]);
+  }, [persistSession, trySilentRefresh]);
 
   useEffect(() => {
     onUnauthorizedCallback = () => {
@@ -167,6 +281,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           if (notExpired && parsed.spreadsheetId) {
             currentAuthSession = parsed;
             setSession(parsed);
+          } else if (!parsed.demoMode && parsed.spreadsheetId) {
+            const refreshed = await trySilentRefresh(parsed);
+            if (!refreshed && mounted) {
+              await AsyncStorage.removeItem(STORAGE_KEYS.GOOGLE_AUTH_SESSION);
+            }
           } else {
             await AsyncStorage.removeItem(STORAGE_KEYS.GOOGLE_AUTH_SESSION);
           }
@@ -184,7 +303,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return () => {
       mounted = false;
     };
-  }, [hasGoogleClientId]);
+  }, [hasGoogleClientId, trySilentRefresh]);
 
   const signInWithGoogle = useCallback(async () => {
     setAuthError(null);
@@ -196,44 +315,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
 
     try {
-      if (!window.google?.accounts?.oauth2) {
-        await loadGsiScript();
-      }
-      const oauth2 = window.google?.accounts?.oauth2;
-      if (!oauth2) {
-        throw new Error('Google Identity Services no está disponible.');
-      }
-
-      const tokenResp = await new Promise<{ access_token: string; expires_in: number }>(
-        (resolve, reject) => {
-          const client = oauth2.initTokenClient({
-            client_id: GOOGLE_CONFIG.CLIENT_ID,
-            scope: GOOGLE_CONFIG.SCOPES,
-            callback: (resp) => {
-              if (resp.error || !resp.access_token) {
-                reject(new Error(resp.error || 'No se obtuvo autorización de Google.'));
-                return;
-              }
-              resolve({
-                access_token: resp.access_token,
-                expires_in: Number(resp.expires_in || 3600),
-              });
-            },
-            error_callback: (err) => {
-              if (err?.type === 'popup_failed_to_open') {
-                reject(
-                  new Error(
-                    'El navegador bloqueó la ventana de Google. Permití los popups e intentá de nuevo.'
-                  )
-                );
-                return;
-              }
-              reject(new Error(err.message || 'Se canceló el inicio de sesión con Google.'));
-            },
-          });
-          client.requestAccessToken({ prompt: 'consent' });
-        }
-      );
+      const tokenResp = await requestGoogleToken({ prompt: '' });
 
       setIsProvisioningSheet(true);
       setProvisioningStatus('Verificando tu cuenta de Google...');
